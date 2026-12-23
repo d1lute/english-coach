@@ -9,20 +9,10 @@
 - 每次对话只需要向 `update_english_feedback` 工具发送精简的 JSON 反馈数据。
 
 ## 如何打开（Antigravity）
-1. 前往 **Customizations / Plugins**，确保已启用 **English Coach**。
+1. 前往 **Customizations / Plugins**，启用 **English Coach**。
 2. 点击侧边栏的 **`+`** 菜单并选择 **English Coach**（或直接让 Agent 帮你打开）。
 
-## 配置全局规则（可选，但推荐）
-想让 Agent 在你每次发英文消息时自动把反馈发送到侧边栏，可以把下面这段加到你的全局规则中：
-
-```markdown
-# English Coaching
-
-For every message I write in English:
-1. First, do my actual task normally and thoroughly in the conversation.
-2. Do **not** print an English Feedback section or embed an inline vocabulary HTML widget in the conversation.
-3. Instead, send the full feedback to the **English Coach** side pane by calling `update_english_feedback` on MCP server `english-coach_coach` with `scores`, `corrected`, `formal`, `casual`, `spoken`, `notes`, and `vocab`.
-```
+**开箱即用**：插件已内置 `rules/english-coaching.md` 规则，启用插件后会自动在每条英文消息时更新侧边栏，**无需**手动配置全局规则；禁用插件时规则也会自动停用。
 
 ## 多平台支持（Antigravity / Codex / DSH）
 - **Antigravity**：原生支持侧边栏面板（`plugin.json`、`mcp_config.json`、`aux_pane`）。
