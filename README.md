@@ -1,3 +1,5 @@
+[English](README.md) | [简体中文](README.zh-CN.md)
+
 # English Coach Side-Pane Plugin
 
 Displays English coaching feedback (scores, corrected sentence, formal/casual/spoken rewrites, quick notes, and **🔊 US** vocabulary cards) in a dedicated **side pane** instead of inside your main conversation history.
