@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>English Coach</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 14px;
+      background: var(--color-background-primary, #0f172a);
+      color: var(--color-text-primary, #f1f5f9);
+      font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--color-border-secondary, #334155);
+      margin-bottom: 12px;
+    }
+    .title { font-weight: 700; font-size: 15px; }
+    .badge { font-size: 11px; color: var(--color-text-secondary, #94a3b8); }
+    .scores {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .score-box {
+      background: var(--color-background-secondary, #1e293b);
+      border: 1px solid var(--color-border-secondary, #334155);
+      border-radius: 10px;
+      padding: 8px;
+      text-align: center;
+    }
+    .score-val { font-size: 18px; font-weight: 700; }
+    .score-lbl { font-size: 11px; color: var(--color-text-secondary, #94a3b8); }
+    .section {
+      background: var(--color-background-secondary, #1e293b);
+      border: 1px solid var(--color-border-secondary, #334155);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+    .sec-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--color-text-secondary, #94a3b8);
+      margin-bottom: 4px;
+    }
+    ul { margin: 4px 0 0 18px; padding: 0; }
+    .vocab-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .vocab-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--color-border-secondary, #334155);
+      background: var(--color-background-primary, #0f172a);
+    }
+    .word { font-weight: 700; font-size: 13px; }
+    .ipa { font-family: ui-monospace, monospace; font-size: 11px; color: var(--color-text-secondary, #94a3b8); margin-left: 6px; }
+    .stress { font-size: 11px; color: var(--color-text-secondary, #94a3b8); }
+    .zh { font-size: 12px; margin-top: 2px; }
+    button.play {
+      border: none;
+      border-radius: 6px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      background: #2563eb;
+      color: #fff;
+      white-space: nowrap;
+    }
+    button.play:hover { opacity: 0.9; }
+    .empty { color: var(--color-text-secondary, #94a3b8); font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <span class="title">English Coach</span>
+    <span class="badge"><button class="play" onclick="fetchLatest()" style="padding:3px 8px;font-size:11px;">↻ Refresh</button></span>
+  </div>
+  <div id="root"><p class="empty">Waiting for feedback…</p></div>
+
+  <script>
+    function applyVars(vars) {
+      if (!vars) return;
+      for (const [k, v] of Object.entries(vars)) {
+        document.documentElement.style.setProperty(k, v);
+      }
+    }
+
+    function speak(text) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'en-US';
+      u.rate = 0.92;
+      const vs = window.speechSynthesis.getVoices();
+      const us = vs.find(v => v.lang === 'en-US') || vs.find(v => v.lang.startsWith('en'));
+      if (us) u.voice = us;
+      window.speechSynthesis.speak(u);
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({
+        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+      }[c]));
+    }
+
+    function render(data) {
+      if (!data) return;
+      const s = data.scores || {};
+      const notes = Array.isArray(data.notes) ? data.notes : [];
+      const vocab = Array.isArray(data.vocab) ? data.vocab : [];
+
+      let html = `
+        <div class="scores">
+          <div class="score-box"><div class="score-val">${esc(s.grammar ?? '-')}/10</div><div class="score-lbl">Grammar</div></div>
+          <div class="score-box"><div class="score-val">${esc(s.naturalness ?? '-')}/10</div><div class="score-lbl">Naturalness</div></div>
+          <div class="score-box"><div class="score-val">${esc(s.clarity ?? '-')}/10</div><div class="score-lbl">Clarity</div></div>
+        </div>`;
+      if (s.grammarReason || s.naturalnessReason || s.clarityReason) {
+        html += `<div class="section"><div class="sec-title">Score Breakdown</div><ul>` +
+          (s.grammarReason ? `<li><strong>Grammar:</strong> ${esc(s.grammarReason)}</li>` : '') +
+          (s.naturalnessReason ? `<li><strong>Naturalness:</strong> ${esc(s.naturalnessReason)}</li>` : '') +
+          (s.clarityReason ? `<li><strong>Clarity:</strong> ${esc(s.clarityReason)}</li>` : '') +
+          `</ul></div>`;
+      } else if (s.reason) {
+        html += `<div class="section"><div class="sec-title">Summary</div><div>${esc(s.reason)}</div></div>`;
+      }
+      if (data.corrected) html += `<div class="section"><div class="sec-title">Corrected</div><div>${esc(data.corrected)}</div></div>`;
+      if (data.formal) html += `<div class="section"><div class="sec-title">Formal Writing</div><div>${esc(data.formal)}</div></div>`;
+      if (data.casual) html += `<div class="section"><div class="sec-title">Casual (Social Media)</div><div>${esc(data.casual)}</div></div>`;
+      if (data.spoken) html += `<div class="section"><div class="sec-title">Everyday Spoken (US)</div><div>${esc(data.spoken)}</div></div>`;
+      if (notes.length) {
+        html += `<div class="section"><div class="sec-title">Quick Notes</div><ul>${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul></div>`;
+      }
+      if (vocab.length) {
+        html += `<div class="section"><div class="sec-title">Vocabulary (中文)</div><div class="vocab-grid">` +
+          vocab.map(w => `
+            <div class="vocab-card">
+              <div>
+                <div><span class="word">${esc(w.word)}</span><span class="ipa">${esc(w.ipa || '')}</span></div>
+                ${w.stress ? `<div class="stress">${esc(w.stress)}</div>` : ''}
+                <div class="zh">${esc(w.zh || '')}</div>
+              </div>
+              <button class="play" onclick="speak('${esc(w.word).replace(/'/g, "\\'")}')">🔊 US</button>
+            </div>`).join('') +
+          `</div></div>`;
+      }
+      document.getElementById('root').innerHTML = html;
+    }
+
+    const INITIAL_FEEDBACK = /*__INITIAL_FEEDBACK__*/null;
+    if (INITIAL_FEEDBACK && (INITIAL_FEEDBACK.corrected || INITIAL_FEEDBACK.scores)) {
+      render(INITIAL_FEEDBACK);
+    }
+
+    let nextId = 1;
+    let loadId = null;
+    const isHttp = location.protocol === 'http:' || location.protocol === 'https:';
+    const API_URL = isHttp ? '/api/latest' : 'http://127.0.0.1:8765/api/latest';
+    function fetchLatest() {
+      fetch(API_URL, { cache: 'no-store' })
+        .then(r => r.ok ? r.json() : null)
+        .then(data => { if (data) render(data); })
+        .catch(() => {
+          if (!isHttp) {
+            loadId = nextId++;
+            window.parent.postMessage({
+              jsonrpc: '2.0',
+              id: loadId,
+              method: 'tools/call',
+              params: { name: 'open_english_coach', arguments: {} }
+            }, '*');
+          }
+        });
+    }
+    setInterval(fetchLatest, 2000);
+    window.addEventListener('message', (event) => {
+      const msg = event.data;
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.id === 1 && msg.result) {
+        if (msg.result.hostContext) {
+          applyVars(msg.result.hostContext.styles?.variables);
+        }
+        window.parent.postMessage({ jsonrpc: '2.0', method: 'ui/notifications/initialized', params: {} }, '*');
+        fetchLatest();
+      } else if (loadId !== null && msg.id === loadId && msg.result?.structuredContent) {
+        render(msg.result.structuredContent);
+      } else if (msg.method === 'ui/notifications/tool-result' && msg.params?.structuredContent) {
+        render(msg.params.structuredContent);
+      } else if (msg.method === 'ui/notifications/host-context-changed' && msg.params?.styles?.variables) {
+        applyVars(msg.params.styles.variables);
+      }
+    });
+
+    window.parent.postMessage({
+      jsonrpc: '2.0',
+      id: nextId++,
+      method: 'ui/initialize',
+      params: {
+        protocolVersion: '2025-11-25',
+        clientInfo: { name: 'english-coach', version: '1.0.0' },
+        appCapabilities: {}
+      }
+    }, '*');
+  </script>
+</body>
+</html>

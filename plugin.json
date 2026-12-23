@@ -1,0 +1,11 @@
+{
+  "name": "english-coach",
+  "displayName": "English Coach",
+  "description": "Show English feedback, scores, rewrites, and US-pronunciation vocabulary cards in a dedicated side-pane window so they never bloat your chat history.",
+  "version": "1.0.0",
+  "suggestedPrompts": [
+    "Open the English Coach side pane",
+    "Send my latest English feedback to the side pane",
+    "Check my grammar and update the English Coach panel"
+  ]
+}

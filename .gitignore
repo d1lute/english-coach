@@ -1,0 +1,5 @@
+data/
+__pycache__/
+*.pyc
+*.7z
+.DS_Store
